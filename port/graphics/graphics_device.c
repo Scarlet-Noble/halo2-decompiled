@@ -167,6 +167,10 @@ static void *port_vblank_main(void *unused)
 	/* this thread's room for a fault report first, so the runtime can
 	   report a stack overflow on it */
 	port_vblank_stack = port_host_fault_stack();
+#ifdef __APPLE__
+	/* the game's clock: macOS wakes a thread of no class late, and behind those that make shaders */
+	pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0);
+#endif
 	clock_gettime(CLOCK_MONOTONIC, &next);
 	while (!port_vblank_stopping)
 	{
@@ -244,6 +248,23 @@ void port_blank_wait(long long const volatile *count, long long until)
 		pthread_cond_wait(&port_blank_told, &port_blank_lock);
 	pthread_mutex_unlock(&port_blank_lock);
 	port_time_leave();
+}
+
+/* whether the pictures the game draws and does not show after a cut come without a wait between them
+   (held_frames.cpp): HALO2_PORT_QUICK_CUTS, or on a Mac 1 and elsewhere 0 */
+int port_quick_cuts(void)
+{
+	static int wanted = -1;
+	if (wanted < 0)
+	{
+		char const *v = getenv("HALO2_PORT_QUICK_CUTS");
+#ifdef __APPLE__
+		wanted = !(v && *v == '0');
+#else
+		wanted = v && *v == '1';
+#endif
+	}
+	return wanted;
 }
 
 /* D3DDevice_SetVerticalBlankCallback(callback): main_frame_timing_reset, once at

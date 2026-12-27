@@ -341,6 +341,14 @@ static void port_target_present_left_out(void)
 	port_time_leave();
 }
 
+/* The pictures after a cut are drawn (held_frames.cpp), the one to show the last of three: the card begins with them
+   now and not at the present, which comes after the wait for the display and would wait for the card in turn */
+void port_cut_drawn(void)
+{
+	if (port_vulkan_on())
+		port_vulkan_give();
+}
+
 /* the frame on the drawing backend's image: what the game wrote into the memory since the backend last worked on it goes
    there now. 1 when the present's commands carry a copy of the image, for the window or for the frame file's writer.
    With the check the depth buffer and the swizzled targets are compared with the memory too */
