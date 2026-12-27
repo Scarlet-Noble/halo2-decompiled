@@ -54,8 +54,9 @@ A DualSense over USB works (cross = A, circle = B, Options = Start), or keyboard
 Full screen: Option+Return.
 
 WHAT TO EXPECT
-It has been played past the first level on one Mac (M3 Pro). Most later levels are untried.
-System link is new: it has not been tried between two computers.
+It is the original game as it was on the Xbox: its picture and its 30 frames a second.
+Every campaign level has been started on one Mac (M3 Pro) by a script. Only the first ones have been played by hand.
+System link is new: it has been tried between copies on one Mac, not yet between two computers.
 The first visit to a place can stutter while shaders are made. The first start can take half a minute.
 
 REPORTING
