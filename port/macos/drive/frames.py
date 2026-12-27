@@ -67,6 +67,10 @@ class Record:
         self.starts = [s for s, _ in self.libraries]
         self.game = functions(BUILD / "game.elf", GUEST)
         self.names = {}
+        told = Path(str(path) + ".names")
+        for line in told.read_text(errors="replace").split("\n")[:-1] if told.exists() else []:
+            at, _, name = line.partition(" ")
+            self.names[int(at, 16)] = name.lstrip("_")
 
     def name(self, at):
         if at not in self.names:
