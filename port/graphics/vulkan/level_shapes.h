@@ -625,6 +625,10 @@ static int port_vk_level_begin(uint64_t from)
 }
 
 #ifdef __APPLE__
+/* the images of port_vk_level_helpers, and the number of its visibility test, which no test of the game has */
+#define PORT_VK_HELPER_SIZE 16
+#define PORT_VK_HELPER_TEST (~0ul)
+
 /* The pipelines by which some of a picture's colour parts are cleared (channel_clear.h), one for each choice of parts. No
    list has them, and the first clear of a kind stopped a picture for 30 to 70 ms: on a Mac they are made at the first
    loading (the backend's lock held) */
@@ -633,6 +637,81 @@ static void port_vk_level_clears(void)
 	VkFlags write;
 	for (write = 1; write < 15 && port_vulkan_state > 0 && port_vk_drawing_ready(); write++)
 		port_vk_pipeline(write);
+}
+
+/* a draw of one rectangle that a visibility test would count, on the image open in a pass */
+static void port_vk_helper_count(VkPipeline pipeline, uint32_t query)
+{
+	VkViewport const view = { 0.0f, 0.0f, PORT_VK_HELPER_SIZE, PORT_VK_HELPER_SIZE, 0.0f, 1.0f };
+	VkRect2D const all = { { 0, 0 }, { PORT_VK_HELPER_SIZE, PORT_VK_HELPER_SIZE } };
+	VkDeviceSize const corners = port_vk_clear_corners(0, 0, PORT_VK_HELPER_SIZE, PORT_VK_HELPER_SIZE, 0);
+	vkCmdBindPipeline(port_vk_commands, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
+	vkCmdSetViewport(port_vk_commands, 0, 1, &view);
+	vkCmdSetScissor(port_vk_commands, 0, 1, &all);
+	vkCmdBindVertexBuffers(port_vk_commands, 0, 1, &port_vk_vertex_buffer, &corners);
+	vkCmdBeginQuery(port_vk_commands, port_vk_query_pool, query, VK_QUERY_CONTROL_PRECISE_BIT);
+	vkCmdDraw(port_vk_commands, 6, 1, 0, 0);
+	vkCmdEndQuery(port_vk_commands, port_vk_query_pool, query);
+	port_vk_state_forget();
+}
+
+/* MoltenVK has shaders of its own, for a clear inside a pass and for a visibility test's count, and makes each when a
+   command first needs it: 15 and 6 ms of a picture in the middle of a level. So those commands are given once at the
+   first loading, on two small images that nobody sees (the backend's lock held) */
+static void port_vk_level_helpers(void)
+{
+	static VkFlags const parts[3] = { VK_IMAGE_ASPECT_DEPTH_BIT, VK_IMAGE_ASPECT_STENCIL_BIT,
+		VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT };
+	static int done;
+	struct port_vulkan_image colour, depth;
+	struct port_target target;
+	VkClearAttachment clear;
+	VkClearRect some;
+	VkPipeline pipeline;
+	int pass, query, i;
+	if (done || port_vulkan_state <= 0 || !port_vk_drawing_ready() || !port_vk_queries_ready() || port_vk_queries_full())
+		return;
+	done = 1;
+	pipeline = port_vk_pipeline(15);
+	memset(&target, 0, sizeof(target));
+	target.width = target.height = PORT_VK_HELPER_SIZE;
+	target.pitch = PORT_VK_HELPER_SIZE * 4;
+	memset(&clear, 0, sizeof(clear));
+	memset(&some, 0, sizeof(some));
+	some.rect.extent.width = some.rect.extent.height = PORT_VK_HELPER_SIZE / 2;
+	some.layerCount = 1;
+	memset(&depth, 0, sizeof(depth));
+	/* (what is left of an image that could not be made is given back below) */
+	if (port_vk_image_create(&colour, &target) && (target.depth = 1) && port_vk_image_create(&depth, &target) &&
+		port_vk_both_framebuffer(&colour, &depth) && port_vk_begin() &&
+		(port_vk_vertex_limit() - port_vk_vertex_used >= PORT_VK_CLEAR_CORNER_BYTES ||
+			(port_vk_ring_turn() && port_vk_begin())))
+	{
+		/* (first: it may have to close a pass) */
+		query = port_vk_query_reserve(PORT_VK_HELPER_TEST);
+		port_vk_close_pass();
+		port_vk_layout(&colour, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
+		port_vk_layout(&depth, VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL);
+		/* the three kinds of pass: on a colour image, on a depth buffer, on both */
+		for (pass = 1; pass <= 3; pass++)
+		{
+			port_vk_pass_on(pass & 1 ? &colour : NULL, pass & 2 ? &depth : NULL);
+			clear.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+			if (pass & 1)
+				vkCmdClearAttachments(port_vk_commands, 1, &clear, 1, &some);
+			for (i = 0; i < 3 && pass & 2; i++)
+			{
+				clear.aspectMask = parts[i];
+				vkCmdClearAttachments(port_vk_commands, 1, &clear, 1, &some);
+			}
+			if (pass == 1 && pipeline && query >= 0)
+				port_vk_helper_count(pipeline, (uint32_t)query);
+		}
+		port_vk_close_pass();
+	}
+	/* (this gives the commands to the card and waits for them) */
+	port_vk_image_destroy(&depth);
+	port_vk_image_destroy(&colour);
 }
 #endif
 
@@ -704,6 +783,7 @@ void port_vulkan_level(void)
 	any = port_vk_level_begin(from);
 #ifdef __APPLE__
 	port_vk_level_clears();
+	port_vk_level_helpers();
 #endif
 	pthread_mutex_unlock(&port_vulkan_lock);
 	port_vk_level_wait(from, any);
