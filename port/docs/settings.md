@@ -96,7 +96,8 @@ set.
 | `HALO2_PORT_RASTER_HALF` | where the processor draws, `1`: every second row of the scene is worked out and given to two (29% less work); `2`: every second column too (40% less). Menus, text and the display over the scene stay whole | `0` |
 | `HALO2_PORT_PIXEL_SPREAD` | a texture seen at a slant is read several times along the slant; `0`: once | `1` |
 | `HALO2_PORT_SHAPES`, `HALO2_PORT_SHAPES_WAIT` | the file of what was drawn before, so that it is ready at the next start, or `0` for none (unset: `shapes.bin` with the saves); `1`: the first draw waits for all of it | -, `0` |
-| `HALO2_PORT_LEVEL_SHAPES`, `HALO2_PORT_LEVEL_SHAPES_MOST` | what a level draws is made ready behind its loading screen: the seconds that may take (`0`: it is not done, and only the other two kinds are made ready); how many shapes at most | `4`, - |
+| `HALO2_PORT_LEVEL_SHAPES`, `HALO2_PORT_LEVEL_SHAPES_MOST` | what a level draws is made ready behind its loading screen: the seconds that may take (on a Mac without this setting up to 15 for the shapes known to be drawn; `0`: it is not done, and only the other two kinds are made ready); how many shapes at most | `4`, - |
+| `HALO2_PORT_QUICK_CUTS` | `1`: the two pictures the game draws and does not show after a cut or a return to a checkpoint come without a wait between them, so that the picture does not stand still for a tenth of a second as on the console; `0`: with it | `1` on a Mac, else `0` |
 | `HALO2_PORT_OWN_SHAPES` | the shapes of the game's own passes (the menus' pictures, the glow, the fog, the sun, the scopes), made ready at the start: `0` none, `1` the usual ones, `2` all (unset: `2` on a graphics card, else `1`) |  |
 | `HALO2_PORT_DRIVER_CODE` | `0`: the graphics driver's finished code is not kept. Unset: a file, `driver-code.bin`, and a folder, `driver-code`, with the saves keep it, 288 MB at most, so that a start has less to make; both may be deleted at any time | `1` |
 | **The sound (`sound/`)** | | |
@@ -201,7 +202,7 @@ These have no line in `settings_table.h`, so the log does not name them.
 | **The picture (`graphics/`)** | | |
 | `HALO2_PORT_SLOW_FRAMES` | the milliseconds from which a frame gets [its line in the log](../graphics/docs/slow_frames.md); `0`: none does, nor does a rate that stays low | `60` |
 | `HALO2_PORT_SHAPES_OPEN_FIRST` | `1`: of a level's passes that the file of shapes has in settled forms the open form is made first, and those after all the rest | `1` on a card |
-| `HALO2_PORT_SHAPES_WHY` | `1`: a line for each pipeline that a draw made itself: its time, whether its shape was listed, else how it differs from the nearest listed |  |
+| `HALO2_PORT_SHAPES_WHY` | `1`: a line for each pipeline that a draw made itself: its time, whether its shape was listed, else how it differs from the nearest listed; and the hash of each pass drawn for the first time (`port/macos/drive/drawn.py`) |  |
 | `HALO2_PORT_VULKAN_TEXTURE_BLOCKS` | the megabytes of a block of textures, 1 to 64; `0`: a piece of memory for each | `32`, `0` where the processor draws |
 | `HALO2_PORT_VULKAN_ADDRESSES` | the megabytes of the program's 4 GB of addresses that shaders made ahead leave free on a card; `0`: not looked at | `512` |
 | `HALO2_PORT_VERTEX_NAMED`, `HALO2_PORT_VERTEX_HELD` | an index's vertex is kept once; vertices given one at a time run a block at a time | `1` |
