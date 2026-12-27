@@ -76,10 +76,10 @@ __attribute__((constructor)) static void begin(void)
     FILE *file, *list;
     if (!path || !*path)
         return;
-    unsetenv("DYLD_INSERT_LIBRARIES"); /* (not for the programs the game starts) */
+    /* (the loader may begin itself anew, host/window.c: that one has to get this library too, and not these files) */
     snprintf(map, sizeof(map), "%s.map", path);
-    file = fopen(path, "wb");
-    list = fopen(map, "w");
+    file = fopen(path, "wbe");
+    list = fopen(map, "we");
     if (!file || !list)
         return;
     for (uint32_t i = 0; i < _dyld_image_count(); i++)

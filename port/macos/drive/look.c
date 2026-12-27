@@ -2,6 +2,7 @@
    loader's process with DYLD_INSERT_LIBRARIES: the application has none of it. A thread answers at the socket that
    HALO2_PORT_MACOS_LOOK names. A question is two numbers of 4 bytes, an address of the game's and a size; the answer is
    the size read, 0 where that memory cannot be read, and the bytes. Nothing is written into the game. */
+#include <fcntl.h>
 #include <mach/mach.h>
 #include <mach/mach_vm.h>
 #include <pthread.h>
@@ -62,7 +63,8 @@ __attribute__((constructor)) static void begin(void)
     strcpy(at.sun_path, path);
     unlink(path);
     s = socket(AF_UNIX, SOCK_STREAM, 0);
-    if (s < 0 || bind(s, (struct sockaddr *)&at, sizeof(at)) || listen(s, 1) ||
+    /* the loader may begin itself anew (host/window.c): a socket left to that one would take calls nobody answers */
+    if (s < 0 || fcntl(s, F_SETFD, FD_CLOEXEC) || bind(s, (struct sockaddr *)&at, sizeof(at)) || listen(s, 1) ||
         pthread_create(&thread, NULL, answer, (void *)(intptr_t)s))
         return;
     pthread_detach(thread);

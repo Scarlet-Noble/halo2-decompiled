@@ -83,6 +83,7 @@ class Reader:
 
     def __init__(self, path):
         self.socket = socket.socket(socket.AF_UNIX)
+        self.socket.settimeout(20)      # (an answer takes less than a millisecond)
         self.socket.connect(path)
 
     def exactly(self, size):
@@ -182,6 +183,9 @@ def play(args, out):
                     subprocess.run(["/usr/bin/sips", "-Z", "320", "-s", "format", "png", str(out / "frame.bmp"), "--out",
                                     str(out / "frames" / ("%05d.png" % now))], capture_output=True)
                 if reader is None:
+                    # (until then the loader may begin itself anew, host/window.c)
+                    if b"constructors done" not in (out / "game.log").read_bytes():
+                        continue
                     try:
                         reader = Reader(look_at)
                     except OSError:
