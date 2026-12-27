@@ -99,6 +99,18 @@ block of vertices that meets a NaN is run again by the loops. `HALO2_PORT_VERTEX
 both and compares them. The code's pages are written and then made runnable, never both at once; a signature with the
 hardened runtime (none is used) would need `MAP_JIT` there instead.
 
+## Does every picture come in time
+
+`drive/driven.py` has port/play's driver play a level, hidden and muted. `drive/frames.py` runs it and tells which
+pictures took longer than a thirtieth of a second, and the functions the time went by in:
+
+    python3 port/macos/drive/frames.py --levels 301 --saves FOLDER --data FOLDER --out FOLDER [--cold]
+
+Its status is 1 if a picture came late after the loading. `--cold` plays as on a first start, when macOS has none of the
+shaders yet: use it after a change of the shaders or of what is made ahead. The recorder it puts into the program,
+`drive/record.c`, notes where the game's thread is every millisecond. Without a window and sound it says nothing about
+the display's own waits.
+
 ## Where it comes from
 
 Written for this repository. The method (a base added by an LLVM pass) is the one alosec's Mac port showed to work

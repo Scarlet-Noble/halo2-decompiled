@@ -13,7 +13,7 @@ The words tell work from waiting:
 | --- | --- |
 | the game worked and drew | the processor time of the game's thread: its own code, vertices, triangles. A loop that waits is not in it |
 | the game waited for (its checkpoint, a level's data, a map's copy on its way to the disk, a save, a file) | a loop of the game that asks for the end of some file work, named by the file the file thread had in hand. "Memory or another thread": it had none |
-| the game held 2 pictures back | after a return to a checkpoint, a cut or a new part of a level, the game can give textures and geometry three frames to load and show only the last. At 30 pictures a second that takes at least 100 ms |
+| the game held 2 pictures back | after a return to a checkpoint, a cut or a new part of a level, the game can give textures and geometry three frames to load and show only the last. At 30 pictures a second that takes at least 100 ms, and with `HALO2_PORT_QUICK_CUTS=1` as long as drawing and reading take |
 | waited for the display | the frame did little else: the one before it was late, or the PC was |
 | the game's thread stood still | it had no processor, or it read a file itself |
 | the game waited for the second thread, which drew | with [that thread](device.md#a-second-thread-for-the-drawing) alone: its vertices and draws took longer than the game's own work beside them |

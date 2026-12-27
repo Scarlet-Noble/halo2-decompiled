@@ -275,6 +275,8 @@ void port_record_close(void);
 /* the vertical blank (graphics_device.c) */
 void port_vblank_start(void);
 void port_blank_wait(long long const volatile *count, long long until);
+int port_quick_cuts(void);
+void port_cut_drawn(void);
 void port_vblank_stop(void);
 /* the vertices of the primitive being given that are not run yet, run now
    (graphics_draw.c): before the vertex program or its constants change */

@@ -71,6 +71,7 @@ static int port_vk_pipelines_most(void)
    shape that some other level drew is a likelier one than most
    (port_vulkan_level). The file keeps the shapes for later starts */
 static int port_vk_open_shape(struct port_shader_key *shape);
+static int port_vk_why_wanted(void);
 static struct port_vk_drawn
 {
 	struct port_vk_shape_record record;
@@ -104,6 +105,8 @@ static int port_vk_drawn_of(struct port_vk_shape_record const *record)
 	port_vk_drawn[i].hash = hash;
 	port_vk_drawn[i].open = port_vk_key_hash(&open, sizeof(open));
 	port_vk_drawn[i].levels = 0;
+	if (port_vk_why_wanted())
+		fprintf(stderr, "shape drawn: %08lx\n", (unsigned long)port_vk_drawn[i].open);
 	port_vk_drawn_count++;
 	return i;
 }

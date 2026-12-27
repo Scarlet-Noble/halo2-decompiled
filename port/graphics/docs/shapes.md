@@ -37,6 +37,11 @@ the pipeline wrote one and let it go, since a finished pipeline does not need it
 file or drawn in this level earlier in the run. Next come passes drawn in
 other levels, then the rest in order of likelihood (`port_level_chance`).
 
+On a Mac the passes in `vulkan/drawn_shapes.h` come first too: those that runs of
+the campaign driver drew, by their hashes. On a first visit the game waits for
+them up to 15 seconds, as a draw without its pipeline would stop the picture for
+0.1 to 0.3 seconds. `port/macos/drive/drawn.py` writes the list.
+
 Where the file has a settled shape, a card normally makes its open form first.
 It can then draw while the bitmap is still loading. The settled form comes
 after the rest, without holding up the game. `HALO2_PORT_SHAPES_OPEN_FIRST=0`

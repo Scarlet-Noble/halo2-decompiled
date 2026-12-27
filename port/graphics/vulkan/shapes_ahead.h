@@ -187,6 +187,21 @@ static VkPipeline port_vk_shapes_make(struct port_vk_shape_record const *record)
 	return pipeline;
 }
 
+#ifdef __APPLE__
+/* How urgent a thread's next shape is to macOS, and with it the compiler's work for it in a process of its own. Beside the
+   game they are less so than the game's thread: with several programs running they took its processor while a level's
+   list was made, and one picture after the other took 50 to 110 ms. While the game waits for the list they are urgent */
+static void port_vk_shapes_rank(int hurry)
+{
+	static __thread int now = -1;
+	if (now != hurry)
+		pthread_set_qos_class_self_np(hurry ? QOS_CLASS_USER_INITIATED : QOS_CLASS_UTILITY, 0);
+	now = hurry;
+}
+#else
+#define port_vk_shapes_rank(hurry) ((void)(hurry))
+#endif
+
 static int port_vk_shapes_alive;         /* threads begun that have not ended */
 static void *port_vk_shapes_main(void *number)
 {
@@ -198,7 +213,7 @@ static void *port_vk_shapes_main(void *number)
 	{
 		struct port_vk_shape_record record;
 		VkPipeline pipeline;
-		int i = -1;
+		int i = -1, hurry;
 		/* Workers beyond port_vk_shapes_stay exit when the level wait
 		   ends. Their stacks take scarce address space in a 32-bit program. */
 		while (!port_vk_shapes_end && (i = port_vk_shapes_next(thread)) < 0 &&
@@ -229,7 +244,9 @@ static void *port_vk_shapes_main(void *number)
 		}
 		/* (an entry in a thread's hand stays where it is) */
 		port_vk_shapes[i].state = PORT_VK_SHAPE_IN_HAND;
+		hurry = port_vk_shapes_hurry;
 		pthread_mutex_unlock(&port_vk_shapes_lock);
+		port_vk_shapes_rank(hurry);
 		pipeline = port_vk_shapes_make(&record);
 		pthread_mutex_lock(&port_vk_shapes_lock);
 		port_vk_shapes[i].pipeline = pipeline;
@@ -295,15 +312,15 @@ static void port_vk_shapes_start_stay(void)
 }
 #endif
 
-/* how many of the list the threads are still to make (its lock held): of those of
-   the level that the game waits for (port_vk_level_settled_later puts the others off),
-   or of all. None once the threads end, as they do at a lost card: whoever waits for
-   the list goes on then */
-static int port_vk_shapes_to_come(int level)
+/* how many of the list the threads are still to make (its lock held): of the level's
+   those whose turn comes before BEFORE (PORT_VK_LEVEL_SETTLED: all that the game waits
+   for, PORT_VK_LEVEL_LATER: those sure to be drawn), or with 0 all of the list. None
+   once the threads end, as they do at a lost card: whoever waits for the list goes on then */
+static int port_vk_shapes_to_come(unsigned before)
 {
 	int i, coming = 0;
 	for (i = 0; !port_vk_shapes_end && i < port_vk_shapes_count; i++)
-		coming += (!level || (port_vk_shapes[i].level && port_vk_shapes[i].turn < PORT_VK_LEVEL_SETTLED)) &&
+		coming += (!before || (port_vk_shapes[i].level && port_vk_shapes[i].turn < before)) &&
 			(port_vk_shapes[i].state == PORT_VK_SHAPE_WAITS || port_vk_shapes[i].state == PORT_VK_SHAPE_IN_HAND);
 	return coming;
 }

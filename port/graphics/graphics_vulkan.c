@@ -669,6 +669,7 @@ char const *port_vulkan_device_name(void)
 #include "vulkan/corners_wide.h"
 #include "vulkan/light_corners.h"
 #include "vulkan/like_draws.h"
+#include "vulkan/drawn_shapes.h"
 #include "vulkan/level_shapes.h"
 #include "vulkan/pixel_draw.h"
 #include "vulkan/memory_access.h"

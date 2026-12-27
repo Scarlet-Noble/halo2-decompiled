@@ -36,8 +36,16 @@
    comes too late for a third of them. What was drawn once is in the file, and
    the next start has it. */
 #define PORT_VK_LEVEL_SECONDS 4.0
+/* On a Mac a pass not made in time stops the picture for 0.1 to 0.3 s, and on a first visit the four seconds end before
+   the passes known to be drawn are made (drawn_shapes.h). The game waits for those up to this long */
+#ifdef __APPLE__
+#define PORT_VK_LEVEL_SURE_SECONDS 15.0
+#else
+#define PORT_VK_LEVEL_SURE_SECONDS PORT_VK_LEVEL_SECONDS
+#endif
 #define PORT_VK_LEVEL_PROCESSOR 120
 static double port_vk_level_seconds = -1.0;
+static double port_vk_level_sure_seconds; /* and for those sure to be drawn */
 static int port_vk_level_most = -1;      /* of a level's shapes, the likeliest so many */
 static int port_vk_level_done;           /* the level that is there has its shapes on the list */
 static int port_vk_level_knew;           /* of the file's shapes, those made with the level's */
@@ -326,6 +334,7 @@ static struct port_vk_level_told
 	struct port_vk_shape_record record;
 	uint32_t hash;
 	int there, drawn;                    /* the pipeline table has it; some level of this run drew it */
+	int counted;                         /* the menus or a level are known to draw it (drawn_shapes.h) */
 	int place;                           /* how many before it are not there */
 } *port_vk_level_told;
 static int port_vk_level_told_count, port_vk_level_told_room;
@@ -501,7 +510,12 @@ static void port_vk_level_list(void)
 		struct port_vk_level_told *told = &port_vk_level_told[i];
 		sum = (sum ^ told->hash) * 16777619u;
 		told->there = port_vk_pass_there(&told->record);
-		told->drawn = port_vk_drawn_before(told->hash);
+#ifdef __APPLE__
+		told->counted = port_vk_counted_drawn(told->hash);
+#else
+		told->counted = 0;
+#endif
+		told->drawn = told->counted || port_vk_drawn_before(told->hash);
 		told->place = place;
 		place += !told->there;
 		port_vk_level_now.shapes++;
@@ -544,7 +558,7 @@ static void port_vk_level_list(void)
 			/* (one the file has in another form comes last) */
 			if (port_vk_shapes_find(&told->record) < 0 && port_vk_level_known(&told->record, 0))
 				continue;
-			if (!port_vk_level_put(&told->record, 0, !shorter && turn && told->place >= port_vk_level_most))
+			if (!port_vk_level_put(&told->record, told->counted, !shorter && turn && told->place >= port_vk_level_most))
 				port_vk_level_now.over++;
 		}
 	/* Last the open shapes of those the file has in another form. They may be
@@ -565,6 +579,7 @@ static void port_vk_level_settings_read(void)
 	port_vk_level_seconds = v && *v ? strtod(v, NULL) : PORT_VK_LEVEL_SECONDS;
 	if (!(port_vk_level_seconds >= 0.0 && port_vk_level_seconds <= 600.0))
 		port_vk_level_seconds = PORT_VK_LEVEL_SECONDS;
+	port_vk_level_sure_seconds = v && *v ? port_vk_level_seconds : PORT_VK_LEVEL_SURE_SECONDS;
 	if (most && *most >= '0' && *most <= '9')
 		port_vk_level_most = atoi(most);
 }
@@ -614,10 +629,12 @@ static int port_vk_level_begin(uint64_t from)
 static void port_vk_level_wait(uint64_t from, int any)
 {
 	uint64_t const end = from + (uint64_t)(port_vk_level_seconds * 1e9);
+	uint64_t const sure_end = from + (uint64_t)(port_vk_level_sure_seconds * 1e9);
 	pthread_mutex_lock(&port_vk_shapes_lock);
 	port_vk_shapes_hurry = 1;
 	pthread_cond_broadcast(&port_vk_shapes_signal);
-	while (any && port_vk_shapes_to_come(1) && port_vk_nanoseconds() < end)
+	while (any && ((port_vk_shapes_to_come(PORT_VK_LEVEL_SETTLED) && port_vk_nanoseconds() < end) ||
+		(port_vk_shapes_to_come(PORT_VK_LEVEL_LATER) && port_vk_nanoseconds() < sure_end)))
 	{
 		/* (no wait on the signal by the wall clock, which may be
 		   set back meanwhile) */
