@@ -168,8 +168,7 @@ static void *port_vblank_main(void *unused)
 	   report a stack overflow on it */
 	port_vblank_stack = port_host_fault_stack();
 #ifdef __APPLE__
-	/* the game's clock: macOS wakes a thread of no class late, and behind those that make shaders */
-	pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0);
+	port_mac_rank_clock();
 #endif
 	clock_gettime(CLOCK_MONOTONIC, &next);
 	while (!port_vblank_stopping)
@@ -212,6 +211,9 @@ void port_vblank_start(void)
 {
 	if (port_vblank_running)
 		return;
+#ifdef __APPLE__
+	port_mac_rank_game();
+#endif
 	port_vblank_stopping = 0;
 	if (pthread_create(&port_vblank_thread, NULL, port_vblank_main, NULL) == 0)
 		port_vblank_running = 1;

@@ -3,6 +3,10 @@
 #include <dlfcn.h>
 #include <errno.h>
 #include <limits.h>
+#ifdef __APPLE__
+#include <mach/mach.h>
+#include <mach/thread_policy.h>
+#endif
 #include <mach/mach_time.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -84,6 +88,43 @@ int port_mac_clock_nanosleep(clockid_t clock, int flags, const struct timespec *
     }
     return nanosleep(&rest, unslept) ? errno : 0;
 }
+
+/* ---- the threads that every picture waits for ---- */
+
+#ifdef __APPLE__ /* test/on_linux_test.py builds this file too */
+/* A picture that is done in time still comes late when macOS wakes the game late from its wait for the display. In a
+   program with the game's pattern, on a busy M3 Pro, the game's thread woke up to 5 ms late with no rank asked for, 1.1 ms
+   as QOS_CLASS_USER_INTERACTIVE and 0.07 ms with the two below. HALO2_PORT_MACOS_RANKS=0 leaves both as they are. */
+static int ranks_wanted(void)
+{
+    const char *asked = getenv("HALO2_PORT_MACOS_RANKS");
+    return !(asked && !strcmp(asked, "0"));
+}
+
+/* The calling thread, which runs the game, gets a fixed place above ordinary work: one that does not sink while it works,
+   as a class's does. 45 is below the system's own window drawing and sound. */
+void port_mac_rank_game(void)
+{
+    struct sched_param rank = {.sched_priority = 45};
+    if (ranks_wanted())
+        pthread_setschedparam(pthread_self(), SCHED_RR, &rank);
+}
+
+/* The calling thread, which counts the display's blanks, is woken on time before all others: it says that it works for
+   0.3 ms at most every sixtieth of a second, and has to be through within 1 ms. */
+void port_mac_rank_clock(void)
+{
+    mach_timebase_info_data_t base;
+    if (!ranks_wanted())
+        return;
+    mach_timebase_info(&base);
+    double const ms = 1e6 * base.denom / base.numer;
+    thread_time_constraint_policy_data_t often = {
+        .period = (uint32_t)(1000.0 / 60 * ms), .computation = (uint32_t)(0.3 * ms), .constraint = (uint32_t)ms, .preemptible = 1};
+    thread_policy_set(pthread_mach_thread_np(pthread_self()), THREAD_TIME_CONSTRAINT_POLICY, (thread_policy_t)&often,
+                      THREAD_TIME_CONSTRAINT_POLICY_COUNT);
+}
+#endif
 
 /* ---- what the Mac has not, and the callers do without ---- */
 

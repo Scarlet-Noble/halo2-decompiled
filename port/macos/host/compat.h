@@ -27,6 +27,11 @@
 #undef SYS_gettid
 #define SYS_gettid SYS_thread_selfid
 
+/* ---- the threads that every picture waits for (graphics_device.c) ---- */
+
+void port_mac_rank_game(void);
+void port_mac_rank_clock(void);
+
 /* ---- Linux's calls ---- */
 
 int port_mac_clock_nanosleep(clockid_t, int, const struct timespec *, struct timespec *);

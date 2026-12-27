@@ -171,6 +171,10 @@ def information(minimum):
         "LSMinimumSystemVersion": minimum,
         "LSArchitecturePriority": ["arm64"],
         "LSRequiresNativeExecution": True,
+        # full screen turns macOS's Game Mode on, which gives a game the processors and the graphics card first
+        "LSApplicationCategoryType": "public.app-category.action-games",
+        "GCSupportsGameMode": True,
+        "LSSupportsGameMode": True,
         # the launcher has no Dock icon of its own; the game's window makes one (SDL)
         "LSUIElement": True,
         "NSHighResolutionCapable": True,
