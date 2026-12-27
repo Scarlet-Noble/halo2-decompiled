@@ -16,6 +16,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "port/macos"))
+from lowest_system import LOWEST_SYSTEM  # noqa: E402
 LLVM = "/opt/homebrew/opt/llvm@22/bin/"
 # port/runtime/memory.c, player.c and the files for other systems are not built (host/ has what is needed of them);
 # the library's blocks, checksum, encode and pages are part of the image
@@ -72,7 +74,7 @@ def build_host_pass(out):
 def compiler_command():
     """Return the compiler and flags common to every loader source."""
     sdk = run(["xcrun", "--show-sdk-path"]).strip()
-    return [LLVM + "clang", "-isysroot", sdk, "-std=gnu11", "-O3", "-g", "-w", "-D_DARWIN_C_SOURCE",
+    return [LLVM + "clang", "-isysroot", sdk, "-mmacosx-version-min=" + LOWEST_SYSTEM, "-std=gnu11", "-O3", "-g", "-w", "-D_DARWIN_C_SOURCE",
             "-fno-strict-aliasing", "-fwrapv", "-fno-delete-null-pointer-checks", "-fno-strict-return"]
 
 
