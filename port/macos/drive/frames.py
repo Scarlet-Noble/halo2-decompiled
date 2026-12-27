@@ -3,7 +3,7 @@
 
     python3 port/macos/drive/frames.py --levels 301 505 --saves FOLDER --data FOLDER --out FOLDER
 
-Status 0: after each level's loading, no picture took longer than --most milliseconds (36: 30 a second, and room for the
+Status 0: from the main menu on, and but for the loading of levels, no picture took longer than --most milliseconds (36: 30 a second, and room for the
 display's own clock). Status 1: one did, or the game stopped. For each such picture a line has how long it took, how long
 the game's thread worked, the parts port/graphics/docs/measuring.md explains, and the functions the time went by in.
 
@@ -16,6 +16,7 @@ import collections
 import csv
 import os
 import plistlib
+import re
 import shutil
 import struct
 import subprocess
@@ -30,7 +31,7 @@ NM = os.environ.get("PORT_NM", "/opt/homebrew/opt/llvm@22/bin/llvm-nm")
 GUEST = 1 << 40                             # port/macos/pass/guest_bias.h
 DEEP = 28                                   # record.c
 ROW = 16 + 8 * DEEP
-LOADING = 900                               # ms: a picture that long is a level's loading
+LOADING = re.compile(r"a slow frame, .*?: (\d+) ms, .*a level's shaders were made before its first picture")
 PARTS = ("game", "push", "vertex", "draw", "record", "compared", "texture", "pipeline", "memory", "wait", "raster", "clear",
          "present", "check", "file", "pace", "second")
 
@@ -122,9 +123,15 @@ def told(level, out, most):
     """A run's report, and whether it is a good one."""
     result = (out / "result.txt").read_text().strip().split("\n") if (out / "result.txt").exists() else ["no result"]
     rows = pictures(out / "times.tsv")
-    loads = [i for i, r in enumerate(rows) if r["us"] > LOADING * 1000]
-    played = rows[loads[-1] + 1:] if loads else rows
-    if not played or len(loads) < 1:
+    # the pictures that waited behind a loading screen, by the log's word for them: the menus' and each level's first
+    waits = [int(ms) for ms in LOADING.findall((out / "game.log").read_text(errors="replace"))]
+    loads = []
+    for i, row in enumerate(rows):
+        if waits and abs(row["us"] / 1000 - waits[0]) <= 2:
+            loads.append(i)
+            waits.pop(0)
+    played = [row for i, row in enumerate(rows) if loads and i > loads[0] and i not in loads]
+    if len(loads) < 2:
         return "level %d: %s; the level was not reached" % (level, "; ".join(result)), False
     times = sorted(r["us"] / 1000 for r in played)
     late = sorted((r for r in played if r["us"] > most * 1000), key=lambda r: -r["us"])
