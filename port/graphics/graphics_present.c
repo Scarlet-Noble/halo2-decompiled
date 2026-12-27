@@ -341,6 +341,17 @@ static void port_target_present_left_out(void)
 	port_time_leave();
 }
 
+/* held_frames.cpp: whether the next picture of a cut is one that will be shown. The draws to the screen of one that is not
+   are left out, as those of a skipped frame are (graphics_frames.c). A frame that HALO2_PORT_DRAW_FRAMES skips stays so */
+void port_cut_picture(int shown)
+{
+	static int skipped, held;
+	if (!held)
+		skipped = port_frame_left_out;
+	held = !shown;
+	port_frame_left_out = skipped || held;
+}
+
 /* The pictures after a cut are drawn (held_frames.cpp), the one to show the last of three: the card begins with them
    now and not at the present, which comes after the wait for the display and would wait for the card in turn */
 void port_cut_drawn(void)
