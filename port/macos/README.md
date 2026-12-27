@@ -17,9 +17,16 @@ folder:
     python3 port/macos/build_host.py    # the loader (alone after a change in host/)
     python3 port/macos/bundle.py        # build/port/macos/Halo 2 Port.app
 
-None of these needs the game's files, and none starts the game. The application needs the macOS version of the tools and
-libraries it was built with, or a later one; `bundle.py` prints which. It has Homebrew's libraries in it, so a Mac that
-only plays needs no Homebrew.
+None of these needs the game's files, and none starts the game. The application has Homebrew's libraries in it, so a Mac that
+only plays needs no Homebrew, but it needs the macOS version those were made for, or a later one; `bundle.py` prints
+which.
+
+**For older systems, as a release is made:** the port's own programs run from macOS 15 on, the first whose Metal knows
+`math_mode(safe)`, which keeps the shaders' sums as they are written (`host/metal_source.c`). Libraries for it are built
+from the release archives of SDL3, sdl2-compat and FFmpeg, which you get and check yourself:
+
+    sh port/macos/libraries.sh SDL3-3.4.22.tar.gz sdl2-compat-2.32.76.tar.gz ffmpeg-8.1.4.tar.xz build/work build/libraries
+    python3 port/macos/bundle.py --libraries build/libraries
 
 **The first start** asks for your own copy of the game, a disc image (ISO) or a folder with `maps` and `default.xbe` in
 it, and `bink` beside them for the films, and remembers it. The files of an image are copied once, about 4 GB. The
