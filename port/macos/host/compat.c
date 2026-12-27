@@ -101,13 +101,33 @@ static int ranks_wanted(void)
     return !(asked && !strcmp(asked, "0"));
 }
 
-/* The calling thread, which runs the game, gets a fixed place above ordinary work: one that does not sink while it works,
+/* The calling thread, which runs the game or reads its files while it waits, gets a fixed place above ordinary work: one that does not sink while it works,
    as a class's does. 45 is below the system's own window drawing and sound. */
 void port_mac_rank_game(void)
 {
     struct sched_param rank = {.sched_priority = 45};
     if (ranks_wanted())
         pthread_setschedparam(pthread_self(), SCHED_RR, &rank);
+}
+
+/* sched_yield for a thread that asks again and again whether something is done, as the game does for a file. macOS puts a
+   thread that yields behind all others for up to 10 ms, and on a busy Mac the game saw a file that late. Here it goes on
+   asking for 1 ms, and then sleeps 50 microseconds at a time: 0.3 ms late at most in the same test. */
+int port_mac_yield(void)
+{
+    static __thread uint64_t begun, last;
+    static mach_timebase_info_data_t base;
+    if (!base.denom)
+        mach_timebase_info(&base);
+    uint64_t const now = mach_absolute_time(), us = 1000ull * base.denom / base.numer;
+    if (now - last > 1000 * us)
+        begun = now; /* a new wait */
+    if (now - begun < 1000 * us)
+        __asm__ volatile("isb");
+    else
+        mach_wait_until(now + 50 * us);
+    last = mach_absolute_time();
+    return 0;
 }
 
 /* The calling thread, which counts the display's blanks, is woken on time before all others: it says that it works for

@@ -27,10 +27,12 @@
 #undef SYS_gettid
 #define SYS_gettid SYS_thread_selfid
 
-/* ---- the threads that every picture waits for (graphics_device.c) ---- */
+/* ---- the threads that every picture waits for (graphics_device.c; runtime/game_waits.c) ---- */
 
 void port_mac_rank_game(void);
 void port_mac_rank_clock(void);
+int port_mac_yield(void);
+#define sched_yield port_mac_yield
 
 /* ---- Linux's calls ---- */
 
