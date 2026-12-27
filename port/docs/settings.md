@@ -213,6 +213,7 @@ These have no line in `settings_table.h`, so the log does not name them.
 | **The Mac (`macos/`)** | | |
 | `HALO2_PORT_MACOS_HEAP` | `0`: the older heap, which grows slower as the game runs; unset: free lists by size, neighbours joined |  |
 | `HALO2_PORT_MACOS_LIBRARIES`, `HALO2_PORT_MACOS_VULKAN` | the folder with FFmpeg's libraries; another MoltenVK library than Homebrew's |  |
+| `HALO2_PORT_MACOS_RANKS` | `0`: the game's thread and the one that counts the display's blanks keep the rank macOS gives them, and may be woken some milliseconds late | `1` |
 | `HALO2_PORT_MACOS_INLINE_SUMS`, `HALO2_PORT_MACOS_INLINE_WIDE` | `0`: the shaders' sums and products, or their long whole-number products, stay calls in MoltenVK's Metal source | `1` |
 | `HALO2_PORT_SOUND_COREAUDIO_LIBRARY` | one library with Apple's audio calls in the place of the system's two, for the tests |  |
 | `HALO2_PORT_GAMEPAD_LOG` | `1`: prints what is pressed |  |

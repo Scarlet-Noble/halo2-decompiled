@@ -9,5 +9,7 @@ mkdir -p build/port/macos/saves
 export HALO2_PORT_GRAPHICS="${HALO2_PORT_GRAPHICS:-vulkan}"
 # the keyboard and the first gamepad are one player's (empty: a player each)
 export HALO2_PORT_WINDOW_PLAYER="${HALO2_PORT_WINDOW_PLAYER-first}"
+# each picture shown whole: the window waits for the display's refresh
+export HALO2_PORT_WINDOW_VSYNC="${HALO2_PORT_WINDOW_VSYNC-1}"
 HALO2_PORT_DRIVE_D="$data" HALO2_PORT_XBE="$data/default.xbe" HALO2_PORT_ROOT="$PWD/build/port/macos/saves" \
     exec build/port/macos/loader build/port/macos/game.elf "$@"

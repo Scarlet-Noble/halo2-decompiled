@@ -97,7 +97,7 @@ The game paces itself, and by default the window hands each frame over as it com
 X11 desktop with nothing that composes its windows a frame may then change while the
 display is sending the one before: a line across the picture while the view turns.
 `HALO2_PORT_WINDOW_VSYNC=1` (`--vsync`) asks SDL's renderer to wait for the refresh.
-If it cannot, the log says so.
+If it cannot, the log says so. The Mac application turns it on: macOS may show such a line too.
 It costs up to a refresh a frame, on the game's own thread. Wayland, a composed desktop and
 Windows show each picture whole and need nothing; the surface and Windows's own calls have
 no wait and say so. A Wayland desktop tells no refresh to a window that nobody sees, and SDL

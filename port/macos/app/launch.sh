@@ -148,6 +148,8 @@ export HALO2_PORT_WINDOW="${HALO2_PORT_WINDOW-1}"
 export HALO2_PORT_WINDOW_NEEDED="${HALO2_PORT_WINDOW_NEEDED-$HALO2_PORT_WINDOW}"
 export HALO2_PORT_WINDOW_SCALE="${HALO2_PORT_WINDOW_SCALE-auto}"
 export HALO2_PORT_WINDOW_PLAYER="${HALO2_PORT_WINDOW_PLAYER-first}"
+# (macOS shows a picture in the middle of the display's refresh too, a line across it when the view turns)
+export HALO2_PORT_WINDOW_VSYNC="${HALO2_PORT_WINDOW_VSYNC-1}"
 export HALO2_PORT_SOUND_OUTPUT="${HALO2_PORT_SOUND_OUTPUT-coreaudio}"
 [ -n "$HALO2_PORT_SOUND_OUTPUT" ] || unset HALO2_PORT_SOUND_OUTPUT
 # the bundle's own libraries

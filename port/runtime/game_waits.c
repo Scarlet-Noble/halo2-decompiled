@@ -133,6 +133,15 @@ int port_game_waits_long(void)
 
 void port_work_begin(int work)
 {
+#ifdef __APPLE__
+	/* (the game waits for this thread's files: it is not to stand behind other programs' work) */
+	static __thread int ranked;
+	if (!ranked)
+	{
+		ranked = 1;
+		port_mac_rank_game();
+	}
+#endif
 	if (!port_waits_mine)
 		__atomic_store_n(&port_work_now, work, __ATOMIC_RELAXED);
 }
