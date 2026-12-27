@@ -53,6 +53,9 @@ static int places(uint64_t at[DEEP])
 
 static void *record(void *file)
 {
+    /* above the game's thread (host/compat.c): put aside while that stands still, this one would make it late */
+    struct sched_param rank = {.sched_priority = 47};
+    pthread_setschedparam(pthread_self(), SCHED_RR, &rank);
     for (;;) {
         struct row row = {0};
         thread_extended_info_data_t info;

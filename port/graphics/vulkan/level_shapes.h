@@ -624,6 +624,18 @@ static int port_vk_level_begin(uint64_t from)
 	return port_vk_level_now.told && port_vk_level_hurry();
 }
 
+#ifdef __APPLE__
+/* The pipelines by which some of a picture's colour parts are cleared (channel_clear.h), one for each choice of parts. No
+   list has them, and the first clear of a kind stopped a picture for 30 to 70 ms: on a Mac they are made at the first
+   loading (the backend's lock held) */
+static void port_vk_level_clears(void)
+{
+	VkFlags write;
+	for (write = 1; write < 15 && port_vulkan_state > 0 && port_vk_drawing_ready(); write++)
+		port_vk_pipeline(write);
+}
+#endif
+
 /* the wait for them, the backend's lock free: the window goes on showing the
    last frame */
 static void port_vk_level_wait(uint64_t from, int any)
@@ -690,6 +702,9 @@ void port_vulkan_level(void)
 	port_time_enter(PORT_TIME_PIPELINE);
 	from = port_vk_nanoseconds();
 	any = port_vk_level_begin(from);
+#ifdef __APPLE__
+	port_vk_level_clears();
+#endif
 	pthread_mutex_unlock(&port_vulkan_lock);
 	port_vk_level_wait(from, any);
 	port_time_leave();

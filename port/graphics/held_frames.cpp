@@ -2,9 +2,10 @@
 
    After a cut, a return to a checkpoint or a new part of a level the game draws two pictures it
    does not show, so that their textures and geometry are asked for, and waits for them in the third.
-   The console's gave each of the three its two blanks, a tenth of a second in all. Here all
-   three come in the same turn of the main loop, and those not shown go without their draws to the screen. The third still waits
-   until everything is read, so the picture shown is as complete as the console's.
+   The console's gave each of the three its two blanks, a tenth of a second in all. Here all three
+   come in the same turn of the main loop, and those not shown go without their draws to the screen.
+   The third still waits until everything is read, so the picture shown is as complete as the
+   console's.
 
    HALO2_PORT_QUICK_CUTS chooses (port_quick_cuts, graphics_device.c); without it this does what
    render_draw_and_present_frame in src/render_frame_views.cpp does.
